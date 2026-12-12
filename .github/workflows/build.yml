@@ -24,17 +24,25 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          # This is crucial: it stops the action from trying to install the
-          # obsolete 'tools' package, which causes a different failure.
           packages: ''
-          # We will accept licenses manually in the next step.
           accept-android-sdk-licenses: false
 
       - name: Accept Android SDK licenses
         run: |
-          # This command is the definitive fix for the interactive prompt.
-          # It pipes 'yes' to the license manager, auto-accepting everything.
           yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null
+
+      # ✅ مرحله جدید: تولید فایل debug.keystore
+      - name: Generate Debug Keystore
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android \
+              -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
