@@ -24,10 +24,16 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
+          # This is crucial: it stops the action from trying to install the
+          # obsolete 'tools' package, which causes a different failure.
           packages: ''
+          # We will accept licenses manually in the next step.
+          accept-android-sdk-licenses: false
 
       - name: Accept Android SDK licenses
         run: |
+          # This command is the definitive fix for the interactive prompt.
+          # It pipes 'yes' to the license manager, auto-accepting everything.
           yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null
 
       - name: Grant execute permission for gradlew
