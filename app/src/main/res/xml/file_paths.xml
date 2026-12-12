@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="workspace" path="student_suite_workspace/" />
+    <cache-path name="temp_root" path="student_suite_temp/" />
+    <cache-path name="cache_root" path="." />
+</paths>
