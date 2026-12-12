@@ -1,9 +1,11 @@
 package red.line.studentsuite.feature.presentation.ui
 
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,6 +60,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.File
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -113,10 +119,40 @@ fun PresentationScreen(
 
   BackHandler { viewModel.closeEditor() }
 
+  var showImageSourceDialog by remember { mutableStateOf(false) }
+  var pendingCameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+
+  // System file picker (does not depend on Google's photo picker / internet access)
   val imagePicker = rememberLauncherForActivityResult(
-    contract = ActivityResultContracts.PickVisualMedia(),
+    contract = ActivityResultContracts.OpenDocument(),
   ) { uri: Uri? ->
     if (uri != null) viewModel.importImageElementFromUri(uri)
+  }
+
+  val cameraLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.TakePicture(),
+  ) { saved: Boolean ->
+    val uri = pendingCameraUri
+    pendingCameraUri = null
+    if (saved && uri != null) viewModel.importImageElementFromUri(uri)
+  }
+
+  fun launchCamera() {
+    val dir = File(context.cacheDir, "student_suite_temp/camera_images").apply { mkdirs() }
+    val photoFile = File(dir, "cam_${System.currentTimeMillis()}.jpg")
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", photoFile)
+    pendingCameraUri = uri
+    try {
+      cameraLauncher.launch(uri)
+    } catch (_: ActivityNotFoundException) {
+      pendingCameraUri = null
+    }
+  }
+
+  val cameraPermissionLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.RequestPermission(),
+  ) { granted: Boolean ->
+    if (granted) launchCamera()
   }
 
   val savePptxLauncher = rememberLauncherForActivityResult(
@@ -312,7 +348,7 @@ fun PresentationScreen(
                 )
                 FilterChip(
                   selected = false,
-                  onClick = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                  onClick = { showImageSourceDialog = true },
                   leadingIcon = { Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(16.dp)) },
                   label = { Text(localized(LocalizedText("+ تصویر", "+ Image"))) },
                 )
@@ -370,11 +406,48 @@ fun PresentationScreen(
             onUpdate = viewModel::updateSelectedElement,
             onMoveLayer = viewModel::changeSelectedElementLayer,
             onDelete = viewModel::deleteSelectedElement,
-            onPickImage = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            onPickImage = { showImageSourceDialog = true },
           )
         }
       }
     }
+  }
+
+  if (showImageSourceDialog) {
+    AlertDialog(
+      onDismissRequest = { showImageSourceDialog = false },
+      title = { Text(localized(LocalizedText("افزودن تصویر", "Add Image"))) },
+      text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Button(
+            onClick = {
+              showImageSourceDialog = false
+              imagePicker.launch(arrayOf("image/*"))
+            },
+            modifier = Modifier.fillMaxWidth().testTag("pres_image_gallery_button"),
+          ) {
+            Text(localized(LocalizedText("انتخاب از گالری / فایل‌ها", "Choose from gallery / files")))
+          }
+          OutlinedButton(
+            onClick = {
+              showImageSourceDialog = false
+              val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+              if (granted) launchCamera() else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            },
+            modifier = Modifier.fillMaxWidth().testTag("pres_image_camera_button"),
+          ) {
+            Text(localized(LocalizedText("گرفتن عکس با دوربین", "Take a photo")))
+          }
+        }
+      },
+      confirmButton = {},
+      dismissButton = {
+        TextButton(onClick = { showImageSourceDialog = false }) {
+          Text(localized(LocalizedText("انصراف", "Cancel")))
+        }
+      },
+    )
   }
 
   if (showAddSlideLayoutDialog) {

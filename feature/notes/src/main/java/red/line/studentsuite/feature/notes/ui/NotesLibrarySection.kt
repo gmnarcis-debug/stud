@@ -1,7 +1,6 @@
 package red.line.studentsuite.feature.notes.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -414,7 +413,7 @@ private fun NotebookMetaDialog(
   var coverImagePath by remember { mutableStateOf(initial?.coverImagePath) }
 
   val coverPicker = rememberLauncherForActivityResult(
-    ActivityResultContracts.PickVisualMedia(),
+    ActivityResultContracts.OpenDocument(),
   ) { uri ->
     if (uri != null) {
       scope.launch {
@@ -495,9 +494,7 @@ private fun NotebookMetaDialog(
         }
         OutlinedButton(
           onClick = {
-            coverPicker.launch(
-              PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-            )
+            coverPicker.launch(arrayOf("image/*"))
           },
           modifier = Modifier.fillMaxWidth(),
         ) {

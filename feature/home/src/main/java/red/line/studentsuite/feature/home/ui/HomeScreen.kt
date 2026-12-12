@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
@@ -33,7 +32,6 @@ import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.TableChart
-import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +60,6 @@ import red.line.studentsuite.core.designsystem.components.EmptyStatePanel
 import red.line.studentsuite.core.designsystem.components.QuickAccessTile
 import red.line.studentsuite.core.designsystem.components.SectionHeader
 import red.line.studentsuite.core.designsystem.components.StudentSuiteCard
-import red.line.studentsuite.core.designsystem.components.VipTagChip
 import red.line.studentsuite.core.designsystem.theme.LocalAppLanguage
 import red.line.studentsuite.core.designsystem.theme.localized
 
@@ -129,12 +126,6 @@ fun HomeScreen(
           tools = uiState.snapshot.popularTools,
           columns = columns,
           onToolClick = onToolClick,
-        )
-      }
-
-      item {
-        VipRoadmapSummaryCard(
-          onOpenSettings = { onToolClick(StudentTool.SETTINGS) },
         )
       }
 
@@ -359,64 +350,6 @@ private fun ToolGridSection(
         repeat(columns - rowItems.size) {
           Spacer(modifier = Modifier.weight(1f))
         }
-      }
-    }
-  }
-}
-
-@Composable
-private fun VipRoadmapSummaryCard(
-  onOpenSettings: () -> Unit,
-) {
-  StudentSuiteCard(
-    onClick = onOpenSettings,
-    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-    borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f),
-    modifier = Modifier
-      .fillMaxWidth()
-      .testTag("vip_roadmap_card"),
-  ) {
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      Box(
-        modifier = Modifier
-          .size(44.dp)
-          .clip(CircleShape)
-          .background(MaterialTheme.colorScheme.secondary),
-        contentAlignment = Alignment.Center,
-      ) {
-        Icon(
-          imageVector = Icons.Rounded.WorkspacePremium,
-          contentDescription = null,
-          tint = Color.White,
-        )
-      }
-      Column(modifier = Modifier.weight(1f)) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          Text(
-            text = localized(LocalizedText("نسخه رایگان + ساختار VIP کافه‌بازار", "Free Plan • Cafe Bazaar VIP Ready")),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-          )
-          VipTagChip()
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-          text = localized(
-            LocalizedText(
-              "تمامی امکانات پایه رایگان هستند. قالب‌های حرفه‌ای و ابزارهای پیشرفته با پرداخت رسمی کافه‌بازار در فازهای بعد فعال می‌شوند.",
-              "Core tools are free. Pro templates and advanced PDF tools are structured for official Cafe Bazaar billing in upcoming phases.",
-            ),
-          ),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
       }
     }
   }

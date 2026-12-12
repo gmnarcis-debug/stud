@@ -3,7 +3,6 @@ package red.line.studentsuite.feature.pdf.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -119,10 +118,10 @@ fun PdfScreen(
   }
 
   val multiImagePickerLauncher = rememberLauncherForActivityResult(
-    ActivityResultContracts.PickMultipleVisualMedia(maxItems = 30),
+    ActivityResultContracts.OpenMultipleDocuments(),
   ) { uris ->
     if (uris.isNotEmpty()) {
-      onImportImagesForPdf(uris)
+      onImportImagesForPdf(uris.take(30))
     }
   }
 
@@ -277,7 +276,7 @@ fun PdfScreen(
               onExecuteReorderPages = onExecuteReorderPages,
               onExecuteRotatePages = onExecuteRotatePages,
               onPickImagesForPdf = {
-                multiImagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                multiImagePickerLauncher.launch(arrayOf("image/*"))
               },
               onClearSelectedImages = onClearSelectedImagesForPdf,
               onExecuteImagesToPdf = onExecuteImagesToPdf,

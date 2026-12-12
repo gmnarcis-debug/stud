@@ -3,7 +3,6 @@ package red.line.studentsuite.feature.notes.ui
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -182,7 +181,7 @@ fun RichNoteEditorSection(
   }
 
   val photoPickerLauncher = rememberLauncherForActivityResult(
-    ActivityResultContracts.PickVisualMedia(),
+    ActivityResultContracts.OpenDocument(),
   ) { uri ->
     if (uri != null) {
       onInsertImageUri(uri)
@@ -480,9 +479,7 @@ fun RichNoteEditorSection(
         FilterChip(
           selected = false,
           onClick = {
-            photoPickerLauncher.launch(
-              PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-            )
+            photoPickerLauncher.launch(arrayOf("image/*"))
           },
           leadingIcon = { Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(16.dp)) },
           label = { Text(localized(LocalizedText("+ تصویر", "+ Image"))) },

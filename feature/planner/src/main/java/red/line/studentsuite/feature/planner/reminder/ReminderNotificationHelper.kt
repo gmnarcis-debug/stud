@@ -67,7 +67,11 @@ object ReminderNotificationHelper {
       )
     }
 
-    val smallIcon = context.applicationInfo.icon.takeIf { it != 0 }
+    // Status-bar icons must be monochrome: use the dedicated bell icon (shipped by the app module),
+    // falling back to the system reminder icon instead of the colorful launcher icon.
+    val smallIcon = context.resources
+      .getIdentifier("ic_stat_reminder", "drawable", context.packageName)
+      .takeIf { it != 0 }
       ?: android.R.drawable.ic_popup_reminder
 
     val body = buildString {

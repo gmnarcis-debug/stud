@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Required to talk to the Cafe Bazaar in-app billing service -->
+    <uses-permission android:name="com.farsitel.bazaar.permission.PAY_THROUGH_BAZAAR" />
+
+    <!-- Package visibility (Android 11+) so the Bazaar billing service can be found and bound -->
+    <queries>
+        <package android:name="com.farsitel.bazaar" />
+    </queries>
+
+</manifest>

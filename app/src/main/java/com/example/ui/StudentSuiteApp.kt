@@ -641,6 +641,10 @@ fun StudentSuiteApp(
                     onFontScaleSelected = vm::setFontScale,
                     onFontFamilySelected = vm::setFontFamily,
                     onNotificationsToggled = vm::setNotificationsEnabled,
+                    onBuyProClicked = vm::buyPro,
+                    onPurchaseResult = vm::onPurchaseResult,
+                    onRestoreClicked = vm::restorePurchases,
+                    onDismissPurchaseMessage = vm::dismissPurchaseMessage,
                   )
                 }
               }

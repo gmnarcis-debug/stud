@@ -11,7 +11,7 @@ import red.line.studentsuite.core.designsystem.R as DesignSystemR
 import red.line.studentsuite.core.export.data.ExportEngineRegistry
 import red.line.studentsuite.core.export.pdf.PdfFontProvider
 import red.line.studentsuite.core.export.pdf.PdfTypefaces
-import red.line.studentsuite.core.security.data.LocalBillingGateway
+import red.line.studentsuite.core.security.data.BazaarBillingGateway
 import red.line.studentsuite.core.security.domain.BillingGateway
 import red.line.studentsuite.core.storage.preferences.DataStoreUserPreferencesRepository
 import red.line.studentsuite.core.storage.preferences.UserPreferencesRepository
@@ -73,7 +73,7 @@ class AppContainer(context: Context) {
     DataStoreUserPreferencesRepository(context = context, dispatchers = dispatchers)
   val workspaceManager: LocalWorkspaceManager =
     LocalWorkspaceManager(context = context, dispatchers = dispatchers)
-  val billingGateway: BillingGateway = LocalBillingGateway()
+  val billingGateway: BillingGateway = BazaarBillingGateway(context = context)
   val pdfFontProvider: PdfFontProvider = AndroidAppPdfFontProvider()
   val exportEngineRegistry: ExportEngineRegistry = ExportEngineRegistry.createProductionRegistry(
     context = context,

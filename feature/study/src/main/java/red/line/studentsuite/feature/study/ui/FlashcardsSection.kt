@@ -3,7 +3,6 @@ package red.line.studentsuite.feature.study.ui
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -877,7 +876,7 @@ private fun FlashcardEditorDialog(
   val scope = rememberCoroutineScope()
 
   val picker = rememberLauncherForActivityResult(
-    contract = ActivityResultContracts.PickVisualMedia(),
+    contract = ActivityResultContracts.OpenDocument(),
   ) { uri ->
     if (uri != null) {
       scope.launch {
@@ -924,7 +923,7 @@ private fun FlashcardEditorDialog(
         ) {
           OutlinedButton(
             onClick = {
-              picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+              picker.launch(arrayOf("image/*"))
             },
           ) {
             Icon(Icons.Rounded.Image, contentDescription = null)

@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
@@ -122,10 +121,10 @@ fun PdfScannerSection(
   }
 
   val galleryPicker = rememberLauncherForActivityResult(
-    ActivityResultContracts.PickMultipleVisualMedia(maxItems = 20),
+    ActivityResultContracts.OpenMultipleDocuments(),
   ) { uris ->
     if (uris.isNotEmpty()) {
-      onImportScanImages(uris)
+      onImportScanImages(uris.take(20))
     }
   }
 
@@ -178,7 +177,7 @@ fun PdfScannerSection(
 
         OutlinedButton(
           onClick = {
-            galleryPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            galleryPicker.launch(arrayOf("image/*"))
           },
           modifier = Modifier.weight(1f).testTag("scanner_gallery_button"),
         ) {
