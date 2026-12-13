@@ -58,6 +58,7 @@ import com.example.navigation.AppRoute
 import com.example.navigation.toAppRoute
 import kotlinx.coroutines.launch
 import red.line.studentsuite.core.common.model.LocalizedText
+import red.line.studentsuite.core.common.model.StudentTool
 import red.line.studentsuite.core.common.model.UserPreferences
 import red.line.studentsuite.core.designsystem.theme.StudentSuiteTheme
 import red.line.studentsuite.core.designsystem.theme.localized
@@ -392,27 +393,37 @@ fun StudentSuiteApp(
                 }
 
                 composable<AppRoute.Presentation> {
-                  val vm: PresentationViewModel = viewModel(
-                    factory = PresentationViewModel.Factory(appContainer.presentationRepository),
-                  )
-                  val uiState by vm.uiState.collectAsStateWithLifecycle()
-                  PresentationScreen(uiState = uiState, viewModel = vm)
+                  ProGate(
+                    billingGateway = appContainer.billingGateway,
+                    toolTitle = StudentTool.PRESENTATION.title,
+                  ) {
+                    val vm: PresentationViewModel = viewModel(
+                      factory = PresentationViewModel.Factory(appContainer.presentationRepository),
+                    )
+                    val uiState by vm.uiState.collectAsStateWithLifecycle()
+                    PresentationScreen(uiState = uiState, viewModel = vm)
+                  }
                 }
 
                 composable<AppRoute.Documents> {
-                  val vm: DocumentsViewModel = viewModel(
-                    factory = DocumentsViewModel.Factory(appContainer.documentsRepository),
-                  )
-                  val uiState by vm.uiState.collectAsStateWithLifecycle()
-                  DocumentsScreen(
-                    uiState = uiState,
-                    viewModel = vm,
-                    onOpenPdfInViewer = { pdfPath ->
-                      navController.navigate(AppRoute.Pdf(initialPdfPath = pdfPath)) {
-                        launchSingleTop = true
-                      }
-                    },
-                  )
+                  ProGate(
+                    billingGateway = appContainer.billingGateway,
+                    toolTitle = StudentTool.DOCUMENTS.title,
+                  ) {
+                    val vm: DocumentsViewModel = viewModel(
+                      factory = DocumentsViewModel.Factory(appContainer.documentsRepository),
+                    )
+                    val uiState by vm.uiState.collectAsStateWithLifecycle()
+                    DocumentsScreen(
+                      uiState = uiState,
+                      viewModel = vm,
+                      onOpenPdfInViewer = { pdfPath ->
+                        navController.navigate(AppRoute.Pdf(initialPdfPath = pdfPath)) {
+                          launchSingleTop = true
+                        }
+                      },
+                    )
+                  }
                 }
 
                 composable<AppRoute.Spreadsheet> {
@@ -424,62 +435,67 @@ fun StudentSuiteApp(
                 }
 
                 composable<AppRoute.Pdf> { backStackEntry ->
-                  val args = backStackEntry.toRoute<AppRoute.Pdf>()
-                  val vm: PdfViewModel = viewModel(
-                    factory = PdfViewModel.Factory(appContainer.pdfRepository),
-                  )
-                  LaunchedEffect(args.initialPdfPath) {
-                    val path = args.initialPdfPath
-                    if (!path.isNullOrBlank()) {
-                      vm.openPdfFilePath(path)
+                  ProGate(
+                    billingGateway = appContainer.billingGateway,
+                    toolTitle = StudentTool.PDF.title,
+                  ) {
+                    val args = backStackEntry.toRoute<AppRoute.Pdf>()
+                    val vm: PdfViewModel = viewModel(
+                      factory = PdfViewModel.Factory(appContainer.pdfRepository),
+                    )
+                    LaunchedEffect(args.initialPdfPath) {
+                      val path = args.initialPdfPath
+                      if (!path.isNullOrBlank()) {
+                        vm.openPdfFilePath(path)
+                      }
                     }
+                    val context = LocalContext.current
+                    val uiState by vm.uiState.collectAsStateWithLifecycle()
+                    PdfScreen(
+                      uiState = uiState,
+                      onSelectTab = vm::selectTab,
+                      onImportPdfUri = vm::importPdfFromUri,
+                      onOpenPdfInViewer = vm::openPdfInViewer,
+                      onGoToViewerPage = vm::goToViewerPage,
+                      onViewerZoom = vm::changeViewerZoom,
+                      onViewerRotate = vm::rotateViewerClockwise,
+                      onToggleFullscreen = vm::setFullscreen,
+                      onSelectOperation = vm::selectOperation,
+                      onSelectTargetPdfForOps = vm::selectTargetPdfForOps,
+                      onAddToMergeQueue = vm::addToMergeQueue,
+                      onMoveMergeItem = vm::moveInMergeQueue,
+                      onRemoveMergeItem = vm::removeFromMergeQueue,
+                      onExecuteMerge = vm::executeMerge,
+                      onExecuteSplitRange = vm::executeSplitRange,
+                      onExecuteExtractPages = vm::executeExtractPages,
+                      onExecuteDeletePages = vm::executeDeletePages,
+                      onExecuteReorderPages = vm::executeReorderPages,
+                      onExecuteRotatePages = vm::executeRotatePages,
+                      onImportImagesForPdf = vm::importImagesForPdf,
+                      onClearSelectedImagesForPdf = vm::clearSelectedImagesForPdf,
+                      onExecuteImagesToPdf = vm::executeImagesToPdf,
+                      onSetCompressionPreset = vm::setCompressionPreset,
+                      onSetCompressRasterFallback = vm::setCompressRasterFallback,
+                      onExecuteCompress = vm::executeCompress,
+                      onCapturedScanFile = vm::addScannedImageFile,
+                      onImportScanImages = vm::importScanImagesFromUris,
+                      onSelectScanDraft = vm::selectScanDraft,
+                      onRemoveScanDraft = vm::removeScanDraft,
+                      onUpdateScanCorner = vm::updateActiveScanCorner,
+                      onUpdateScanBrightnessContrast = { b, c ->
+                        vm.updateActiveScanDraft { it.copy(brightnessDelta = b, contrastScale = c) }
+                      },
+                      onSetScanFilterMode = vm::setScanFilterMode,
+                      onRotateActiveScan90 = vm::rotateActiveScan90,
+                      onReprocessActiveScan = vm::reprocessActiveScan,
+                      onCompileScansToPdf = vm::compileScansToPdf,
+                      onSaveOutputToSaf = vm::exportPdfToSafUri,
+                      onCreateShareIntent = vm::createShareIntent,
+                      onCreateOpenExternalIntent = vm::createOpenExternalIntent,
+                      onPrintPdf = { path -> vm.printPdf(context, path) },
+                      onDismissNotice = vm::dismissNotice,
+                    )
                   }
-                  val context = LocalContext.current
-                  val uiState by vm.uiState.collectAsStateWithLifecycle()
-                  PdfScreen(
-                    uiState = uiState,
-                    onSelectTab = vm::selectTab,
-                    onImportPdfUri = vm::importPdfFromUri,
-                    onOpenPdfInViewer = vm::openPdfInViewer,
-                    onGoToViewerPage = vm::goToViewerPage,
-                    onViewerZoom = vm::changeViewerZoom,
-                    onViewerRotate = vm::rotateViewerClockwise,
-                    onToggleFullscreen = vm::setFullscreen,
-                    onSelectOperation = vm::selectOperation,
-                    onSelectTargetPdfForOps = vm::selectTargetPdfForOps,
-                    onAddToMergeQueue = vm::addToMergeQueue,
-                    onMoveMergeItem = vm::moveInMergeQueue,
-                    onRemoveMergeItem = vm::removeFromMergeQueue,
-                    onExecuteMerge = vm::executeMerge,
-                    onExecuteSplitRange = vm::executeSplitRange,
-                    onExecuteExtractPages = vm::executeExtractPages,
-                    onExecuteDeletePages = vm::executeDeletePages,
-                    onExecuteReorderPages = vm::executeReorderPages,
-                    onExecuteRotatePages = vm::executeRotatePages,
-                    onImportImagesForPdf = vm::importImagesForPdf,
-                    onClearSelectedImagesForPdf = vm::clearSelectedImagesForPdf,
-                    onExecuteImagesToPdf = vm::executeImagesToPdf,
-                    onSetCompressionPreset = vm::setCompressionPreset,
-                    onSetCompressRasterFallback = vm::setCompressRasterFallback,
-                    onExecuteCompress = vm::executeCompress,
-                    onCapturedScanFile = vm::addScannedImageFile,
-                    onImportScanImages = vm::importScanImagesFromUris,
-                    onSelectScanDraft = vm::selectScanDraft,
-                    onRemoveScanDraft = vm::removeScanDraft,
-                    onUpdateScanCorner = vm::updateActiveScanCorner,
-                    onUpdateScanBrightnessContrast = { b, c ->
-                      vm.updateActiveScanDraft { it.copy(brightnessDelta = b, contrastScale = c) }
-                    },
-                    onSetScanFilterMode = vm::setScanFilterMode,
-                    onRotateActiveScan90 = vm::rotateActiveScan90,
-                    onReprocessActiveScan = vm::reprocessActiveScan,
-                    onCompileScansToPdf = vm::compileScansToPdf,
-                    onSaveOutputToSaf = vm::exportPdfToSafUri,
-                    onCreateShareIntent = vm::createShareIntent,
-                    onCreateOpenExternalIntent = vm::createOpenExternalIntent,
-                    onPrintPdf = { path -> vm.printPdf(context, path) },
-                    onDismissNotice = vm::dismissNotice,
-                  )
                 }
 
                 composable<AppRoute.Planner> {
