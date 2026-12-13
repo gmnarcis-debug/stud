@@ -18,7 +18,7 @@ class StudentSuiteApplication : Application() {
     applicationScope.launch(appContainer.dispatchers.io) {
       appContainer.workspaceManager.initializeWorkspace()
     }
-    // Re-check the Pro purchase with Cafe Bazaar (keeps the cached state if Bazaar is unavailable)
+    // Re-check the Pro purchase with Myket (keeps the cached state if Myket is unavailable)
     applicationScope.launch(appContainer.dispatchers.io) {
       runCatching { appContainer.billingGateway.refreshEntitlements() }
     }

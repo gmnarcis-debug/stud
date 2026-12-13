@@ -161,8 +161,8 @@ private fun ProPaywall(
             owned -> null
             outcome is AppResult.Error -> outcome.error.message
             else -> LocalizedText(
-              "خرید قبلی برای این حساب کافه‌بازار پیدا نشد",
-              "No previous purchase was found for this Cafe Bazaar account",
+              "خرید قبلی برای این حساب مایکت پیدا نشد",
+              "No previous purchase was found for this Myket account",
             )
           }
         }

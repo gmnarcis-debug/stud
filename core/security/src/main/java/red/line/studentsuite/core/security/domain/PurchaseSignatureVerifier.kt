@@ -5,7 +5,7 @@ import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 
-/** Verifies the RSA signature Cafe Bazaar attaches to every purchase (SHA1withRSA). */
+/** Verifies the RSA signature Myket attaches to every purchase (SHA1withRSA). */
 object PurchaseSignatureVerifier {
 
   fun verify(rsaPublicKeyBase64: String, signedData: String, signatureBase64: String?): Boolean {

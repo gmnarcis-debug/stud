@@ -14,13 +14,13 @@ import red.line.studentsuite.core.security.domain.VipFeature
 
 class BillingAndChecksumTest {
   @Test
-  fun `billing gateway defaults to free tier and Cafe Bazaar provider`() = runTest {
+  fun `billing gateway defaults to free tier and Myket provider`() = runTest {
     val gateway = LocalBillingGateway()
     val result = gateway.refreshEntitlements()
     assertTrue(result is AppResult.Success)
     val state = (result as AppResult.Success).data
     assertEquals(SubscriptionTier.FREE, state.tier)
-    assertEquals(BillingStoreProvider.CAFE_BAZAAR, state.storeProvider)
+    assertEquals(BillingStoreProvider.MYKET, state.storeProvider)
     assertFalse(state.isBillingIntegrationEnabled)
     assertFalse(gateway.isFeatureUnlocked(VipFeature.PRO_ACADEMIC_TEMPLATES))
   }

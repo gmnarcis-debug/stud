@@ -73,7 +73,7 @@ class SettingsViewModel(
     viewModelScope.launch { repository.updateNotificationsEnabled(enabled) }
   }
 
-  /** Prepares the Cafe Bazaar purchase screen and hands it to [launch] (started by the UI). */
+  /** Prepares the Myket purchase screen and hands it to [launch] (started by the UI). */
   fun buyPro(launch: (IntentSender) -> Unit) {
     if (purchaseUi.value.busy) return
     purchaseUi.value = PurchaseUiState(busy = true)
@@ -116,8 +116,8 @@ class SettingsViewModel(
           } else {
             PurchaseUiState(
               message = LocalizedText(
-                fa = "خرید قبلی برای این حساب کافه‌بازار پیدا نشد",
-                en = "No previous purchase was found for this Cafe Bazaar account",
+                fa = "خرید قبلی برای این حساب مایکت پیدا نشد",
+                en = "No previous purchase was found for this Myket account",
               ),
             )
           }

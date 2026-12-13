@@ -334,23 +334,23 @@ fun SettingsScreen(
       item {
         SettingsGroupCard(
           icon = Icons.Rounded.RateReview,
-          title = LocalizedText("کافه‌بازار", "Cafe Bazaar"),
+          title = LocalizedText("مایکت", "Myket"),
         ) {
           OutlinedButton(
             onClick = {
-              openCafeBazaarUri(
+              openMyketUri(
                 context = context,
-                bazaarUri = AppMetadata.CAFE_BAZAAR_APP_URI,
-                webFallbackUrl = AppMetadata.CAFE_BAZAAR_APP_WEB_URL,
+                myketUri = AppMetadata.MYKET_APP_URI,
+                webFallbackUrl = AppMetadata.MYKET_APP_WEB_URL,
               )
             },
             modifier = Modifier
               .fillMaxWidth()
-              .testTag("rate_bazaar_button"),
+              .testTag("rate_myket_button"),
           ) {
             Icon(imageVector = Icons.Rounded.RateReview, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(localized(LocalizedText("ثبت نظر در کافه‌بازار", "Rate on Cafe Bazaar")))
+            Text(localized(LocalizedText("ثبت نظر در مایکت", "Rate on Myket")))
           }
         }
       }
@@ -492,19 +492,19 @@ private fun sendSupportEmail(context: Context) {
   }
 }
 
-private fun openCafeBazaarUri(
+private fun openMyketUri(
   context: Context,
-  bazaarUri: String,
+  myketUri: String,
   webFallbackUrl: String,
 ) {
-  val bazaarIntent = Intent(Intent.ACTION_VIEW, Uri.parse(bazaarUri)).apply {
-    setPackage(AppMetadata.CAFE_BAZAAR_PACKAGE)
+  val myketIntent = Intent(Intent.ACTION_VIEW, Uri.parse(myketUri)).apply {
+    setPackage(AppMetadata.MYKET_PACKAGE)
     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
   }
-  val launchedBazaar = runCatching {
-    context.startActivity(bazaarIntent)
+  val launchedMyket = runCatching {
+    context.startActivity(myketIntent)
   }.isSuccess
-  if (!launchedBazaar) {
+  if (!launchedMyket) {
     val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse(webFallbackUrl)).apply {
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }

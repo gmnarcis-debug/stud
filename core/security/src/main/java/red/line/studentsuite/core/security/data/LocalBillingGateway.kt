@@ -16,7 +16,7 @@ class LocalBillingGateway : BillingGateway {
     VipEntitlementState(
       tier = SubscriptionTier.FREE,
       unlockedFeatures = emptySet(),
-      storeProvider = BillingStoreProvider.CAFE_BAZAAR,
+      storeProvider = BillingStoreProvider.MYKET,
       isBillingIntegrationEnabled = false,
     ),
   )
@@ -31,7 +31,7 @@ class LocalBillingGateway : BillingGateway {
 
   override fun getAvailabilityNotice(feature: VipFeature): LocalizedText =
     LocalizedText(
-      fa = "این قابلیت در نسخه VIP و از طریق پرداخت درون‌برنامه‌ای رسمی کافه‌بازار فعال خواهد شد.",
-      en = "This VIP feature is structured for official Cafe Bazaar in-app billing in upcoming phases.",
+      fa = "این قابلیت در نسخه VIP و از طریق پرداخت درون‌برنامه‌ای رسمی مایکت فعال خواهد شد.",
+      en = "This VIP feature is structured for official Myket in-app billing in upcoming phases.",
     )
 }

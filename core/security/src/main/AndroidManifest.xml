@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Required to talk to the Cafe Bazaar in-app billing service -->
-    <uses-permission android:name="com.farsitel.bazaar.permission.PAY_THROUGH_BAZAAR" />
+    <!-- Required to talk to the Myket in-app billing service -->
+    <uses-permission android:name="ir.mservices.market.BILLING" />
 
-    <!-- Package visibility (Android 11+) so the Bazaar billing service can be found and bound -->
+    <!-- Package visibility (Android 11+) so the Myket billing service can be found and bound -->
     <queries>
-        <package android:name="com.farsitel.bazaar" />
+        <package android:name="ir.mservices.market" />
     </queries>
 
 </manifest>

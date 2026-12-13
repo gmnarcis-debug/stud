@@ -78,14 +78,12 @@ object AppMetadata {
     en = "Eng. Mehdi Rezaei",
   )
   val MARKET_NAME = LocalizedText(
-    fa = "کافه‌بازار",
-    en = "Cafe Bazaar",
+    fa = "مایکت",
+    en = "Myket",
   )
-  const val CAFE_BAZAAR_APP_URI = "bazaar://details?id=$PACKAGE_NAME"
-  const val CAFE_BAZAAR_APP_WEB_URL = "https://cafebazaar.ir/app/$PACKAGE_NAME"
-  const val CAFE_BAZAAR_DEVELOPER_URI = "bazaar://collection?slug=by_author&aid=redlinesoftalborz"
-  const val CAFE_BAZAAR_DEVELOPER_WEB_URL = "https://cafebazaar.ir/developer/redlinesoftalborz"
-  const val CAFE_BAZAAR_PACKAGE = "com.farsitel.bazaar"
+  const val MYKET_APP_URI = "myket://comment?id=$PACKAGE_NAME"
+  const val MYKET_APP_WEB_URL = "https://myket.ir/app/$PACKAGE_NAME"
+  const val MYKET_PACKAGE = "ir.mservices.market"
   /** Never displayed in the UI; only used as the recipient of the "contact support" e-mail intent. */
   const val SUPPORT_EMAIL = "gmnarcis@gmail.com"
 }

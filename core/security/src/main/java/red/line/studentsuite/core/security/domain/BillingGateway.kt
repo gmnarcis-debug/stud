@@ -8,7 +8,7 @@ import red.line.studentsuite.core.common.result.AppError
 import red.line.studentsuite.core.common.result.AppResult
 
 /**
- * Contract prepared for official Cafe Bazaar In-App Billing integration in a later phase.
+ * Contract prepared for official Myket In-App Billing integration in a later phase.
  * Phase 1 keeps all base tools free and exposes entitlement status without performing purchases.
  */
 interface BillingGateway {

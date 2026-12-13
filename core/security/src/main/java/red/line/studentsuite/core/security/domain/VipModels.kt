@@ -8,7 +8,7 @@ enum class SubscriptionTier {
 }
 
 enum class BillingStoreProvider {
-  CAFE_BAZAAR,
+  MYKET,
 }
 
 enum class VipFeature(
@@ -54,6 +54,6 @@ enum class VipFeature(
 data class VipEntitlementState(
   val tier: SubscriptionTier = SubscriptionTier.FREE,
   val unlockedFeatures: Set<VipFeature> = emptySet(),
-  val storeProvider: BillingStoreProvider = BillingStoreProvider.CAFE_BAZAAR,
+  val storeProvider: BillingStoreProvider = BillingStoreProvider.MYKET,
   val isBillingIntegrationEnabled: Boolean = false,
 )
