@@ -1,7 +1,6 @@
 package red.line.studentsuite.feature.settings.domain
 
-import android.content.Intent
-import android.content.IntentSender
+import android.app.Activity
 import kotlinx.coroutines.flow.Flow
 import red.line.studentsuite.core.common.model.AppLanguage
 import red.line.studentsuite.core.common.model.FontFamilyOption
@@ -29,10 +28,8 @@ interface SettingsRepository {
 
   suspend fun updateNotificationsEnabled(enabled: Boolean)
 
-  /** Success(null) = the Pro product was already owned and has been restored. */
-  suspend fun createPurchaseRequest(): AppResult<IntentSender?>
-
-  suspend fun completePurchase(resultCode: Int, data: Intent?): AppResult<VipEntitlementState>
+  /** Buys Pro, or restores it if it is already owned. */
+  suspend fun purchasePro(activity: Activity): AppResult<VipEntitlementState>
 
   suspend fun restorePurchases(): AppResult<VipEntitlementState>
 }

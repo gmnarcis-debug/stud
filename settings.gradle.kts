@@ -17,6 +17,10 @@ dependencyResolutionManagement {
   repositories {
     google()
     mavenCentral()
+    // Official Myket repository (in-app billing SDK)
+    maven("https://maven.myket.ir") {
+      content { includeGroup("ir.myket") }
+    }
   }
 }
 

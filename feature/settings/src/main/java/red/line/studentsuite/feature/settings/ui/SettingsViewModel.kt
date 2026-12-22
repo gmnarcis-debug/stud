@@ -1,7 +1,6 @@
 package red.line.studentsuite.feature.settings.ui
 
-import android.content.Intent
-import android.content.IntentSender
+import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -73,31 +72,12 @@ class SettingsViewModel(
     viewModelScope.launch { repository.updateNotificationsEnabled(enabled) }
   }
 
-  /** Prepares the Myket purchase screen and hands it to [launch] (started by the UI). */
-  fun buyPro(launch: (IntentSender) -> Unit) {
+  /** Opens the Myket purchase screen for the Pro product. */
+  fun buyPro(activity: Activity) {
     if (purchaseUi.value.busy) return
     purchaseUi.value = PurchaseUiState(busy = true)
     viewModelScope.launch {
-      when (val result = repository.createPurchaseRequest()) {
-        is AppResult.Success -> {
-          val sender = result.data
-          if (sender == null) {
-            purchaseUi.value = PurchaseUiState(message = PRO_ACTIVE_MESSAGE)
-          } else {
-            purchaseUi.value = PurchaseUiState()
-            launch(sender)
-          }
-        }
-        is AppResult.Error -> purchaseUi.value = PurchaseUiState(message = result.error.message)
-        AppResult.Loading -> Unit
-      }
-    }
-  }
-
-  fun onPurchaseResult(resultCode: Int, data: Intent?) {
-    purchaseUi.value = PurchaseUiState(busy = true)
-    viewModelScope.launch {
-      purchaseUi.value = when (val result = repository.completePurchase(resultCode, data)) {
+      purchaseUi.value = when (val result = repository.purchasePro(activity)) {
         is AppResult.Success -> PurchaseUiState(message = PRO_ACTIVE_MESSAGE)
         is AppResult.Error -> PurchaseUiState(message = result.error.message)
         AppResult.Loading -> PurchaseUiState()

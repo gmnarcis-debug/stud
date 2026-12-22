@@ -1,7 +1,6 @@
 package red.line.studentsuite.core.security.domain
 
-import android.content.Intent
-import android.content.IntentSender
+import android.app.Activity
 import kotlinx.coroutines.flow.StateFlow
 import red.line.studentsuite.core.common.model.LocalizedText
 import red.line.studentsuite.core.common.result.AppError
@@ -21,21 +20,10 @@ interface BillingGateway {
   fun getAvailabilityNotice(feature: VipFeature): LocalizedText
 
   /**
-   * Prepares the store purchase screen for the one-time Pro product.
-   * Success(null) means the product is already owned (entitlement has been restored).
+   * Opens the store purchase screen for the one-time Pro product and waits for the result.
+   * If the product is already owned, the entitlement is restored without paying again.
    */
-  suspend fun createPurchaseRequest(): AppResult<IntentSender?> =
-    AppResult.Error(
-      AppError.Validation(
-        LocalizedText(
-          fa = "پرداخت درون‌برنامه‌ای در دسترس نیست",
-          en = "In-app billing is not available",
-        ),
-      ),
-    )
-
-  /** Must be called with the result of the purchase screen started from [createPurchaseRequest]. */
-  suspend fun completePurchase(resultCode: Int, data: Intent?): AppResult<VipEntitlementState> =
+  suspend fun purchase(activity: Activity): AppResult<VipEntitlementState> =
     AppResult.Error(
       AppError.Validation(
         LocalizedText(

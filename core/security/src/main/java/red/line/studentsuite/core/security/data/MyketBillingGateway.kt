@@ -1,27 +1,20 @@
 package red.line.studentsuite.core.security.data
 
 import android.app.Activity
-import android.app.PendingIntent
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.content.IntentSender
-import android.content.ServiceConnection
-import android.os.Build
-import android.os.Bundle
-import android.os.IBinder
-import com.android.vending.billing.IInAppBillingService
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import org.json.JSONObject
+import ir.myket.billingclient.IabHelper
+import ir.myket.billingclient.util.IabResult
+import ir.myket.billingclient.util.Inventory
+import ir.myket.billingclient.util.Purchase
 import red.line.studentsuite.core.common.model.LocalizedText
 import red.line.studentsuite.core.common.result.AppError
 import red.line.studentsuite.core.common.result.AppResult
@@ -32,19 +25,19 @@ import red.line.studentsuite.core.security.domain.PurchaseSignatureVerifier
 import red.line.studentsuite.core.security.domain.SubscriptionTier
 import red.line.studentsuite.core.security.domain.VipEntitlementState
 import red.line.studentsuite.core.security.domain.VipFeature
+import kotlin.coroutines.resume
 
 /**
- * Myket In-App Billing (v3) for the one-time "Pro" purchase.
+ * Myket in-app billing (official SDK) for the one-time "Pro" purchase.
  *
  * - The purchase state is cached locally, so the app keeps working offline.
- * - Every purchase is accepted ONLY if its RSA signature matches the Myket public key.
- * - If Myket is installed and reports that the product is no longer owned (refund), the cache is cleared.
+ * - A purchase is accepted only if its RSA signature matches the Myket public key.
+ * - The SDK must be driven from the main thread.
  */
 class MyketBillingGateway(
   context: Context,
   private val productId: String = MyketBillingConfig.PRODUCT_ID,
   private val rsaPublicKeyBase64: String = MyketBillingConfig.RSA_PUBLIC_KEY,
-  private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : BillingGateway {
 
   private val appContext: Context = context.applicationContext
@@ -55,53 +48,15 @@ class MyketBillingGateway(
   )
   override val entitlementState: StateFlow<VipEntitlementState> = _entitlementState.asStateFlow()
 
-  private val connectMutex = Mutex()
   private val billingMutex = Mutex()
-
-  @Volatile
-  private var service: IInAppBillingService? = null
-
-  @Volatile
-  private var pendingConnection: CompletableDeferred<IInAppBillingService?>? = null
-
-  private val connection = object : ServiceConnection {
-    override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-      val connected = IInAppBillingService.Stub.asInterface(binder)
-      service = connected
-      pendingConnection?.complete(connected)
-    }
-
-    override fun onServiceDisconnected(name: ComponentName?) {
-      service = null
-    }
-
-    override fun onBindingDied(name: ComponentName?) {
-      service = null
-      pendingConnection?.complete(null)
-    }
-
-    override fun onNullBinding(name: ComponentName?) {
-      service = null
-      pendingConnection?.complete(null)
-    }
-  }
 
   override suspend fun refreshEntitlements(): AppResult<VipEntitlementState> =
     billingMutex.withLock {
-      withContext(ioDispatcher) {
-        val current = AppResult.Success(_entitlementState.value)
-        val billing = ensureService() ?: return@withContext current
-        try {
-          if (billing.isBillingSupported(API_VERSION, appContext.packageName, TYPE_INAPP) != RESULT_OK) {
-            return@withContext current
-          }
-          val owned = queryOwnsProduct(billing) ?: return@withContext current
-          setPurchased(owned)
-          AppResult.Success(_entitlementState.value)
-        } catch (_: Exception) {
-          service = null
-          current
+      withContext(Dispatchers.Main.immediate) {
+        withHelper { helper ->
+          queryOwnsProduct(helper)?.let(::setPurchased)
         }
+        AppResult.Success(_entitlementState.value)
       }
     }
 
@@ -121,130 +76,92 @@ class MyketBillingGateway(
       )
     }
 
-  override suspend fun createPurchaseRequest(): AppResult<IntentSender?> =
+  override suspend fun purchase(activity: Activity): AppResult<VipEntitlementState> =
     billingMutex.withLock {
-      withContext(ioDispatcher) {
-        val billing = ensureService() ?: return@withContext AppResult.Error(myketUnavailableError())
-        try {
-          if (billing.isBillingSupported(API_VERSION, appContext.packageName, TYPE_INAPP) != RESULT_OK) {
-            return@withContext AppResult.Error(myketUnavailableError())
-          }
-          // Maybe the product is already owned (reinstall / another device): restore instead of paying twice.
-          if (queryOwnsProduct(billing) == true) {
+      withContext(Dispatchers.Main.immediate) {
+        withHelper { helper ->
+          // Already owned (reinstall / another device): restore instead of paying twice.
+          if (queryOwnsProduct(helper) == true) {
             setPurchased(true)
-            return@withContext AppResult.Success(null)
+            return@withHelper AppResult.Success(_entitlementState.value)
           }
-          val buy = billing.getBuyIntent(
-            API_VERSION,
-            appContext.packageName,
-            productId,
-            TYPE_INAPP,
-            DEVELOPER_PAYLOAD,
-          )
-          when (buy.getInt(KEY_RESPONSE_CODE, RESULT_ERROR)) {
-            RESULT_OK -> {
-              val pendingIntent = buy.pendingIntent(KEY_BUY_INTENT)
-                ?: return@withContext AppResult.Error(genericPurchaseError())
-              AppResult.Success(pendingIntent.intentSender)
-            }
-            RESULT_ITEM_ALREADY_OWNED -> {
-              setPurchased(true)
-              AppResult.Success(null)
-            }
-            else -> AppResult.Error(genericPurchaseError())
+          val (result, purchase) = launchPurchase(helper, activity)
+          if (result.isSuccess && purchase != null && isValidPurchase(purchase)) {
+            setPurchased(true)
+            return@withHelper AppResult.Success(_entitlementState.value)
           }
-        } catch (_: Exception) {
-          service = null
-          AppResult.Error(genericPurchaseError())
+          // The result may be lost although the payment went through: ask the store again.
+          if (queryOwnsProduct(helper) == true ||
+            result.response == IabHelper.BILLING_RESPONSE_RESULT_ITEM_ALREADY_OWNED
+          ) {
+            setPurchased(true)
+            AppResult.Success(_entitlementState.value)
+          } else {
+            AppResult.Error(purchaseError(result))
+          }
+        } ?: AppResult.Error(myketUnavailableError())
+      }
+    }
+
+  /** Connects to Myket, runs [block] and disposes. Returns null if billing is not available. */
+  private suspend fun <T> withHelper(block: suspend (IabHelper) -> T): T? {
+    if (!isMyketInstalled()) return null
+    val helper = IabHelper(appContext, rsaPublicKeyBase64)
+    return try {
+      val setup = withTimeoutOrNull(STORE_TIMEOUT_MS) {
+        suspendCancellableCoroutine<IabResult> { continuation ->
+          helper.startSetup { result ->
+            if (continuation.isActive) continuation.resume(result)
+          }
+        }
+      }
+      if (setup?.isSuccess == true) block(helper) else null
+    } catch (e: kotlinx.coroutines.CancellationException) {
+      throw e
+    } catch (_: Exception) {
+      null
+    } finally {
+      runCatching { helper.dispose() }
+    }
+  }
+
+  /** Returns true/false when the store answered, or null when the answer could not be read. */
+  private suspend fun queryOwnsProduct(helper: IabHelper): Boolean? =
+    withTimeoutOrNull(STORE_TIMEOUT_MS) {
+      suspendCancellableCoroutine<Boolean?> { continuation ->
+        helper.queryInventoryAsync(false, listOf(productId)) { result: IabResult, inventory: Inventory? ->
+          if (continuation.isActive) {
+            val owned = if (result.isSuccess && inventory != null) {
+              inventory.getPurchase(productId)?.let(::isValidPurchase) ?: false
+            } else {
+              null
+            }
+            continuation.resume(owned)
+          }
         }
       }
     }
 
-  override suspend fun completePurchase(resultCode: Int, data: Intent?): AppResult<VipEntitlementState> {
-    val purchaseData = data?.getStringExtra(KEY_PURCHASE_DATA)
-    val signature = data?.getStringExtra(KEY_DATA_SIGNATURE)
-    val responseCode = data?.getIntExtra(KEY_RESPONSE_CODE, RESULT_OK) ?: RESULT_USER_CANCELED
-
-    if (resultCode == Activity.RESULT_OK && responseCode == RESULT_OK &&
-      purchaseData != null && isValidPurchase(purchaseData, signature)
-    ) {
-      setPurchased(true)
-      return AppResult.Success(_entitlementState.value)
-    }
-
-    // The result may have been lost or malformed although the payment went through:
-    // ask the store directly before reporting a failure.
-    refreshEntitlements()
-    if (_entitlementState.value.tier == SubscriptionTier.VIP) {
-      return AppResult.Success(_entitlementState.value)
-    }
-
-    return if (resultCode == Activity.RESULT_CANCELED || responseCode == RESULT_USER_CANCELED) {
-      AppResult.Error(
-        AppError.Validation(
-          LocalizedText(fa = "خرید لغو شد", en = "Purchase was cancelled"),
-        ),
+  // No timeout here: the user may take as long as needed on the payment page.
+  private suspend fun launchPurchase(helper: IabHelper, activity: Activity): Pair<IabResult, Purchase?> =
+    suspendCancellableCoroutine { continuation ->
+      helper.launchPurchaseFlow(
+        activity,
+        productId,
+        { result: IabResult, purchase: Purchase? ->
+          if (continuation.isActive) continuation.resume(result to purchase)
+        },
+        DEVELOPER_PAYLOAD,
       )
-    } else {
-      AppResult.Error(genericPurchaseError())
     }
-  }
 
-  /** Returns true/false when the store answered, or null when the answer could not be trusted/read. */
-  private fun queryOwnsProduct(billing: IInAppBillingService): Boolean? {
-    var continuationToken: String? = null
-    do {
-      val purchases = billing.getPurchases(
-        API_VERSION,
-        appContext.packageName,
-        TYPE_INAPP,
-        continuationToken,
-      )
-      if (purchases.getInt(KEY_RESPONSE_CODE, RESULT_ERROR) != RESULT_OK) return null
-      val dataList = purchases.getStringArrayList(KEY_PURCHASE_DATA_LIST).orEmpty()
-      val signatureList = purchases.getStringArrayList(KEY_SIGNATURE_LIST).orEmpty()
-      dataList.forEachIndexed { index, purchaseData ->
-        if (isValidPurchase(purchaseData, signatureList.getOrNull(index))) return true
-      }
-      continuationToken = purchases.getString(KEY_CONTINUATION_TOKEN)
-    } while (continuationToken != null)
-    return false
-  }
+  private fun isValidPurchase(purchase: Purchase): Boolean =
+    purchase.sku == productId &&
+      purchase.purchaseState == 0 &&
+      PurchaseSignatureVerifier.verify(rsaPublicKeyBase64, purchase.originalJson, purchase.signature)
 
-  private fun isValidPurchase(purchaseData: String, signature: String?): Boolean {
-    if (!PurchaseSignatureVerifier.verify(rsaPublicKeyBase64, purchaseData, signature)) return false
-    return try {
-      val json = JSONObject(purchaseData)
-      val packageMatches = json.optString("packageName", appContext.packageName) == appContext.packageName
-      json.optString("productId") == productId &&
-        json.optInt("purchaseState", 0) == 0 &&
-        packageMatches
-    } catch (_: Exception) {
-      false
-    }
-  }
-
-  private suspend fun ensureService(): IInAppBillingService? =
-    connectMutex.withLock {
-      service?.let { return@withLock it }
-      val deferred = CompletableDeferred<IInAppBillingService?>()
-      pendingConnection = deferred
-      val intent = Intent(MyketBillingConfig.BIND_ACTION).setPackage(MyketBillingConfig.MYKET_PACKAGE)
-      val bound = try {
-        appContext.bindService(intent, connection, Context.BIND_AUTO_CREATE)
-      } catch (_: SecurityException) {
-        false
-      }
-      if (!bound) {
-        pendingConnection = null
-        runCatching { appContext.unbindService(connection) }
-        return@withLock null
-      }
-      val connected = withTimeoutOrNull(CONNECT_TIMEOUT_MS) { deferred.await() }
-      pendingConnection = null
-      if (connected == null) runCatching { appContext.unbindService(connection) }
-      connected
-    }
+  private fun isMyketInstalled(): Boolean =
+    runCatching { appContext.packageManager.getPackageInfo(MyketBillingConfig.MYKET_PACKAGE, 0) }.isSuccess
 
   private fun setPurchased(purchased: Boolean) {
     prefs.edit().putBoolean(KEY_PURCHASED, purchased).apply()
@@ -259,12 +176,18 @@ class MyketBillingGateway(
       isBillingIntegrationEnabled = true,
     )
 
-  private fun Bundle.pendingIntent(key: String): PendingIntent? =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      getParcelable(key, PendingIntent::class.java)
+  private fun purchaseError(result: IabResult): AppError =
+    if (result.response == IabHelper.BILLING_RESPONSE_RESULT_USER_CANCELED ||
+      result.response == IabHelper.IABHELPER_USER_CANCELLED
+    ) {
+      AppError.Validation(LocalizedText(fa = "خرید لغو شد", en = "Purchase was cancelled"))
     } else {
-      @Suppress("DEPRECATION")
-      getParcelable(key)
+      AppError.Validation(
+        LocalizedText(
+          fa = "خرید انجام نشد (کد ${result.response}). لطفاً دوباره تلاش کنید.",
+          en = "The purchase could not be completed (code ${result.response}). Please try again.",
+        ),
+      )
     }
 
   private fun myketUnavailableError() = AppError.Validation(
@@ -274,33 +197,10 @@ class MyketBillingGateway(
     ),
   )
 
-  private fun genericPurchaseError() = AppError.Validation(
-    LocalizedText(
-      fa = "خرید انجام نشد. لطفاً دوباره تلاش کنید.",
-      en = "The purchase could not be completed. Please try again.",
-    ),
-  )
-
   private companion object {
     const val PREFS_NAME = "student_suite_billing"
     const val KEY_PURCHASED = "pro_purchased"
-
-    const val API_VERSION = 3
-    const val TYPE_INAPP = "inapp"
     const val DEVELOPER_PAYLOAD = "student_suite_pro"
-    const val CONNECT_TIMEOUT_MS = 10_000L
-
-    const val RESULT_OK = 0
-    const val RESULT_USER_CANCELED = 1
-    const val RESULT_ERROR = 6
-    const val RESULT_ITEM_ALREADY_OWNED = 7
-
-    const val KEY_RESPONSE_CODE = "RESPONSE_CODE"
-    const val KEY_BUY_INTENT = "BUY_INTENT"
-    const val KEY_PURCHASE_DATA = "INAPP_PURCHASE_DATA"
-    const val KEY_DATA_SIGNATURE = "INAPP_DATA_SIGNATURE"
-    const val KEY_PURCHASE_DATA_LIST = "INAPP_PURCHASE_DATA_LIST"
-    const val KEY_SIGNATURE_LIST = "INAPP_DATA_SIGNATURE_LIST"
-    const val KEY_CONTINUATION_TOKEN = "INAPP_CONTINUATION_TOKEN"
+    const val STORE_TIMEOUT_MS = 15_000L
   }
 }

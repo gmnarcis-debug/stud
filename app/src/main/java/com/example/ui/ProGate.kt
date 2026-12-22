@@ -1,8 +1,6 @@
 package com.example.ui
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.IntentSenderRequest
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -69,16 +67,7 @@ private fun ProPaywall(
   var busy by remember { mutableStateOf(false) }
   var message by remember { mutableStateOf<LocalizedText?>(null) }
 
-  val purchaseLauncher = rememberLauncherForActivityResult(
-    ActivityResultContracts.StartIntentSenderForResult(),
-  ) { result ->
-    scope.launch {
-      busy = true
-      val outcome = billingGateway.completePurchase(result.resultCode, result.data)
-      busy = false
-      message = (outcome as? AppResult.Error)?.error?.message
-    }
-  }
+  val activity = LocalActivity.current
 
   Column(
     modifier = Modifier
@@ -117,24 +106,13 @@ private fun ProPaywall(
     Spacer(Modifier.height(24.dp))
     Button(
       onClick = {
+        val host = activity ?: return@Button
         scope.launch {
           busy = true
           message = null
-          when (val request = billingGateway.createPurchaseRequest()) {
-            is AppResult.Success -> {
-              val sender = request.data
-              busy = false
-              // null = already owned and restored: the gate opens by itself
-              if (sender != null) {
-                purchaseLauncher.launch(IntentSenderRequest.Builder(sender).build())
-              }
-            }
-            is AppResult.Error -> {
-              busy = false
-              message = request.error.message
-            }
-            AppResult.Loading -> busy = false
-          }
+          val outcome = billingGateway.purchase(host)
+          busy = false
+          message = (outcome as? AppResult.Error)?.error?.message
         }
       },
       enabled = !busy,

@@ -1,13 +1,11 @@
 package red.line.studentsuite.feature.settings.ui
 
+import android.app.Activity
+import androidx.activity.compose.LocalActivity
 import android.content.Context
 import android.content.Intent
-import android.content.IntentSender
 import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.IntentSenderRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -69,17 +67,14 @@ fun SettingsScreen(
   onFontFamilySelected: (FontFamilyOption) -> Unit,
   onNotificationsToggled: (Boolean) -> Unit,
   modifier: Modifier = Modifier,
-  onBuyProClicked: ((IntentSender) -> Unit) -> Unit = {},
-  onPurchaseResult: (Int, Intent?) -> Unit = { _, _ -> },
+  onBuyProClicked: (Activity) -> Unit = {},
   onRestoreClicked: () -> Unit = {},
   onDismissPurchaseMessage: () -> Unit = {},
 ) {
   val context = LocalContext.current
   val prefs = uiState.snapshot.preferences
   val isPro = uiState.snapshot.vipState.tier == SubscriptionTier.VIP
-  val purchaseLauncher = rememberLauncherForActivityResult(
-    contract = ActivityResultContracts.StartIntentSenderForResult(),
-  ) { result -> onPurchaseResult(result.resultCode, result.data) }
+  val activity = LocalActivity.current
 
   BoxWithConstraints(
     modifier = modifier
@@ -283,11 +278,7 @@ fun SettingsScreen(
             )
           } else {
             Button(
-              onClick = {
-                onBuyProClicked { sender ->
-                  purchaseLauncher.launch(IntentSenderRequest.Builder(sender).build())
-                }
-              },
+              onClick = { activity?.let(onBuyProClicked) },
               enabled = !uiState.isPurchaseBusy,
               modifier = Modifier
                 .fillMaxWidth()

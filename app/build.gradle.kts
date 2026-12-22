@@ -12,8 +12,13 @@ android {
     applicationId = "red.line.studentsuite"
     minSdk = 26
     targetSdk = 36
-    versionCode = 3
-    versionName = "1.0.3"
+    versionCode = 4
+    versionName = "1.0.4"
+
+    // Required by the Myket billing SDK manifest
+    manifestPlaceholders["marketApplicationId"] = "ir.mservices.market"
+    manifestPlaceholders["marketBindAddress"] = "ir.mservices.market.InAppBillingService.BIND"
+    manifestPlaceholders["marketPermission"] = "ir.mservices.market.BILLING"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

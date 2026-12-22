@@ -33,6 +33,7 @@ secretsGradlePlugin = "2.0.1"
 googleServices = "4.5.0"
 
 [libraries]
+myket-billing = { module = "ir.myket:billing", version = "2.3" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

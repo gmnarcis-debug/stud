@@ -1,7 +1,6 @@
 package red.line.studentsuite.feature.settings.data
 
-import android.content.Intent
-import android.content.IntentSender
+import android.app.Activity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import red.line.studentsuite.core.common.model.AppLanguage
@@ -51,11 +50,8 @@ class DefaultSettingsRepository(
     preferencesRepository.setNotificationsEnabled(enabled)
   }
 
-  override suspend fun createPurchaseRequest(): AppResult<IntentSender?> =
-    billingGateway.createPurchaseRequest()
-
-  override suspend fun completePurchase(resultCode: Int, data: Intent?): AppResult<VipEntitlementState> =
-    billingGateway.completePurchase(resultCode, data)
+  override suspend fun purchasePro(activity: Activity): AppResult<VipEntitlementState> =
+    billingGateway.purchase(activity)
 
   override suspend fun restorePurchases(): AppResult<VipEntitlementState> =
     billingGateway.refreshEntitlements()
